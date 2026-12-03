@@ -2,7 +2,7 @@
 ## Title: Simple Sparkles
 ## Notes: Built-in loot sparkles plus gold glints on herbs, ore veins and skinnable corpses.
 ## IconTexture: Interface\Cooldown\star4
-## Author: You
+## Author: Seamoo
 ## Version: 3.0.0
 ## SavedVariables: SimpleSparklesDB
 ## Category: Professions
