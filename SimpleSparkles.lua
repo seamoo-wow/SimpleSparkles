@@ -1,7 +1,7 @@
 -- Simple Sparkles
--- Combines two tiny addons into one:
---   * SimpleLootSparkles: keeps the built-in loot/quest-item sparkle CVar on.
---   * SimpleNodeSparkles: seven gold glints on herbs, ore and skinnable corpses.
+-- Two kinds of sparkle:
+--   * the built-in loot and quest-item sparkle, kept visible by a CVar;
+--   * seven gold glints on herbs, ore and skinnable corpses.
 -- No libraries, no node database, no custom artwork. CVars are saved before
 -- they are changed and put back on logout/disable; nothing is written in combat.
 
@@ -435,8 +435,6 @@ frame:SetScript("OnEvent", function(self, event, arg1)
 
     elseif event == "PLAYER_LOGOUT" then
         RestoreCVars()
-        -- SimpleLootSparkles always left this off at logout.
-        SetCVar(LOOT_CVAR, "0")
 
     elseif event == "GX_RESTARTED" then
         ScheduleReapply(1)
