@@ -20,6 +20,10 @@ The soft-target icon feature has been removed. No libraries, no node database, n
 - All CVars it changes are saved and restored when you switch it off or log out. No CVars are written during combat.
 - Graphics preset changes are re-applied automatically after a short delay.
 
+## Credits
+
+Inspired by Simple Loot Sparkles by DharanEmpire.
+
 ## Licence
 
 GPL-3.0-or-later. See `LICENSE`.
