@@ -13,6 +13,7 @@ local DEFAULTS = {
     herbs = true,
     ore = true,
     skinning = true,
+    lockboxes = true,
 }
 
 local LOOT_CVAR = "outlineModeShowLootEffectWhenDisabled"
@@ -59,6 +60,11 @@ local function IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value)
 end
 
+local function IsRogue()
+    local _, class = UnitClass("player")
+    return class == "ROGUE"
+end
+
 local function SafeCall(func, ...)
     if not func then return end
     local ok, result = pcall(func, ...)
@@ -95,6 +101,8 @@ local CURSOR_PATHS = {
     { "Interface\\Cursor\\UnableGatherHerbs", "herb" },
     { "Interface\\Cursor\\Skinning", "skinning" },
     { "Interface\\Cursor\\UnableSkinning", "skinning" },
+    { "Interface\\Cursor\\Lockpick", "lockbox" },
+    { "Interface\\Cursor\\UnableLockpick", "lockbox" },
 }
 local cursorIDs = {}
 if GetFileIDFromPath then
@@ -120,6 +128,12 @@ local function Classify(unit)
     if name:find("herb", 1, true) or name:find("gather", 1, true) then return "herb" end
     if name:find("mine", 1, true) or name:find("mining", 1, true) then return "ore" end
     if name:find("skin", 1, true) then return "skinning" end
+    if name:find("lockpick", 1, true) then return "lockbox" end
+    local unitName = SafeCall(UnitName, unit)
+    if type(unitName) == "string" then
+        local lower = unitName:lower()
+        if lower:find("lockbox", 1, true) or lower:find("footlocker", 1, true) then return "lockbox" end
+    end
     return nil
 end
 
@@ -225,7 +239,8 @@ local function Evaluate()
     local kind = Classify("softinteract")
     local wanted = kind and ((kind == "herb" and db.herbs)
         or (kind == "ore" and db.ore)
-        or (kind == "skinning" and db.skinning))
+        or (kind == "skinning" and db.skinning)
+        or (kind == "lockbox" and db.lockboxes and IsRogue()))
     if not wanted then
         Gate(false)
         HideSparkle()
@@ -237,7 +252,7 @@ end
 
 Start = function()
     if not db or not db.enabled or InCombatLockdown() then return end
-    if not (db.herbs or db.ore or db.skinning) then return end
+    if not (db.herbs or db.ore or db.skinning or db.lockboxes) then return end
     if not ticker then
         ticker = C_Timer.NewTicker(0.1, Evaluate)
     end
@@ -280,7 +295,7 @@ ApplyCVars = function()
     SetCVar(LOOT_CVAR, db.lootSparkles and "1" or "0")
 
     -- Node sparkles need the soft target and its nameplate.
-    if db.herbs or db.ore or db.skinning then
+    if db.herbs or db.ore or db.skinning or db.lockboxes then
         for name, value in pairs(NODE_SET) do SetCVar(name, value) end
         Start()
     else
@@ -321,6 +336,7 @@ local OPTIONS = {
     { key = "herbs",        label = "Herbs",           desc = "Sparkle on herb nodes." },
     { key = "ore",          label = "Ore",             desc = "Sparkle on mining nodes." },
     { key = "skinning",     label = "Skinning",        desc = "Sparkle on corpses that show the skinning cursor." },
+    { key = "lockboxes",    label = "Lockboxes (rogues)", desc = "Sparkle on lockboxes. Only for rogues, who can pick them." },
 }
 
 local function RegisterOptions()
@@ -352,7 +368,8 @@ local function Debug()
     local plate = SafeCall(C_NamePlate.GetNamePlateForUnit, "softinteract")
     local kind = Classify("softinteract")
     print("|cff7cff8fSS debug:|r enabled=" .. tostring(db.enabled) .. " ticker=" .. tostring(ticker ~= nil))
-    print("  loot=" .. tostring(db.lootSparkles) .. " nodes=" .. tostring(db.herbs or db.ore or db.skinning))
+    print("  loot=" .. tostring(db.lootSparkles) .. " nodes=" .. tostring(db.herbs or db.ore or db.skinning)
+        .. " lockboxes=" .. tostring(db.lockboxes) .. " rogue=" .. tostring(IsRogue()))
     print("  softinteract=" .. tostring(exists) .. " isObject=" .. tostring(isObject) .. " kind=" .. tostring(kind))
     print("  texture=" .. tostring(texture) .. " atlas=" .. tostring(atlas) .. " plate=" .. tostring(plate ~= nil))
     print("  combat=" .. tostring(InCombatLockdown()) .. " base=" .. tostring(nameplateBase))
@@ -445,7 +462,7 @@ frame:SetScript("OnEvent", function(self, event, arg1)
             -- The client can switch this one back when the soft target
             -- changes. Push it straight back on for a selected node.
             if name == strlower(NAMEPLATE_CVAR) then
-                if db and db.enabled and (db.herbs or db.ore or db.skinning)
+                if db and db.enabled and (db.herbs or db.ore or db.skinning or db.lockboxes)
                     and GetCVar(NAMEPLATE_CVAR) ~= "1"
                     and SoftTargetExists() ~= false then
                     SetCVar(NAMEPLATE_CVAR, "1")
